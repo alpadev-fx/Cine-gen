@@ -1,0 +1,90 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(npm run dev)",
+      "Bash(npm run build)",
+      "Bash(npm run lint)",
+      "Bash(npm run start)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx next:*)",
+      "Bash(npx eslint:*)",
+      "Bash(node:*)",
+      "Bash(tsx:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(find:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(tree:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(mv:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git branch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)",
+      "Bash(git stash:*)",
+      "Bash(git show:*)",
+      "Bash(ffmpeg -version)",
+      "Bash(which ffmpeg)"
+    ],
+    "deny": [
+      "Bash(cat .env*)",
+      "Bash(cat */.env*)",
+      "Bash(echo $GOOGLE_API_KEY*)",
+      "Bash(echo $DASHSCOPE_API_KEY*)",
+      "Bash(printenv*)",
+      "Bash(env | grep*)",
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  },
+  "env": {
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
+    "NODE_ENV": "development"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "intercept",
+            "command": "echo \"$TOOL_INPUT\" | grep -qiE '(GOOGLE_API_KEY|DASHSCOPE_API_KEY|VERTEX_API_KEY|api.key|apiKey.*=.*[A-Za-z0-9]{20})' && echo 'BLOCK: Do not expose API keys in shell commands' && exit 1 || exit 0"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "intercept",
+            "command": "echo \"$TOOL_INPUT\" | grep -qiE '(\\.env|\\.pem|credentials|secret)' && echo 'BLOCK: Do not modify sensitive files' && exit 1 || exit 0"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "notify",
+            "message": "Before reporting complete: run `npx tsc --noEmit` and `npm run lint`."
+          }
+        ]
+      }
+    ]
+  }
+}

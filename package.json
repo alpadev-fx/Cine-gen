@@ -1,0 +1,48 @@
+{
+  "name": "cine-gen",
+  "version": "0.1.0",
+  "description": "AI cinematic video generation studio — multi-scene, multi-provider, badge-enhanced prompts",
+  "license": "MIT",
+  "author": "alpadev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alpadev/Cine-gen.git"
+  },
+  "homepage": "https://github.com/alpadev/Cine-gen",
+  "bugs": {
+    "url": "https://github.com/alpadev/Cine-gen/issues"
+  },
+  "keywords": [
+    "ai-video",
+    "video-generation",
+    "google-veo",
+    "cinematic",
+    "nextjs",
+    "react",
+    "tailwindcss"
+  ],
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^1.49.0",
+    "lucide-react": "^1.8.0",
+    "next": "16.2.3",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.3",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

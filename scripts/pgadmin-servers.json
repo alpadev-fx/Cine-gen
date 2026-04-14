@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "CineGen",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "cinegen",
+      "Username": "cinegen",
+      "SSLMode": "prefer"
+    }
+  }
+}

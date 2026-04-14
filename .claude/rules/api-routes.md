@@ -1,11 +1,31 @@
 # API Routes Rules — CineGen Studio
 
 ## Stack
-- **Framework**: Next.js 16 App Router (Route Handlers)
-- **Location**: `src/app/api/`
-- **Pattern**: `export async function POST(req: Request)`
+- **Framework**: Fastify 5 (separate process, port 3200)
+- **Location**: `src/features/<feature>/<feature>.fastify.ts`
+- **Pattern**: Fastify plugin (`export default async function routes(fastify: FastifyInstance)`)
+- **Registration**: `src/server/index.ts` imports and registers each feature route
+- **Proxy**: Next.js rewrites `/api/*` → `http://localhost:3200/api/*` (transparent)
 
 ## Routes
+
+### CRUD Routes (DB-backed)
+- `GET /api/providers` — List active providers with models and key status
+- `POST /api/providers` — Create provider
+- `PUT /api/providers/[id]` — Update provider
+- `DELETE /api/providers/[id]` — Delete provider
+- `GET /api/api-keys` — List keys (masked), filter by `?providerId=`
+- `POST /api/api-keys` — Save key for a provider
+- `PUT /api/api-keys/[id]` — Update key
+- `DELETE /api/api-keys/[id]` — Delete key
+- `GET /api/projects` — List projects
+- `POST /api/projects` — Create project with default scene
+- `GET /api/projects/[id]` — Get project with scenes and merged videos
+- `PUT /api/projects/[id]` — Update project name
+- `DELETE /api/projects/[id]` — Delete project (cascades)
+- `POST /api/scenes` — Add scene to project
+- `PUT /api/scenes/[id]` — Update scene (name, prompt, status, badges)
+- `DELETE /api/scenes/[id]` — Delete scene
 
 ### POST /api/generate
 Generates AI videos from scene prompts.
@@ -14,8 +34,8 @@ Generates AI videos from scene prompts.
 ```typescript
 {
   scenes: { name: string; prompt: string }[];
-  provider: "google" | "wan";
-  apiKey?: string;          // Client-side key, falls back to server env
+  provider: "google" | "wan" | "runway" | "luma" | "zsky";
+  apiKey?: string;          // Optional fallback, DB key takes priority
   model?: string;           // Override model selection
 }
 ```
@@ -72,14 +92,16 @@ Merges multiple videos using ffmpeg.
 
 ## Patterns to Follow
 
-### API Key Resolution
+### API Key Resolution (via ProviderConfigResolver port)
 ```typescript
-const key = apiKey || process.env.GOOGLE_API_KEY;
-if (!key) {
-  return Response.json({ error: "No API key" }, { status: 400 });
-}
+// Generation feature has its own port — no cross-feature imports
+const resolved = await providerResolver.resolve(input.provider, input.apiKey);
+// Resolution chain inside PrismaProviderConfigAdapter:
+// 1. DB: Prisma query for provider's stored key
+// 2. Env var: provider-specific fallback
+// 3. Request body: optional override
 ```
-Client key takes priority over server env. Never log API keys.
+DB key takes priority. Never log API keys.
 
 ### Rate Limit Retry
 ```typescript
@@ -126,4 +148,7 @@ while (!operation.done) {
 7. **Timeout awareness** — ffmpeg concat has 60s timeout, video gen can take minutes
 8. **File cleanup** — always delete temp files (concat-list.txt) in finally blocks
 9. **Content filtering** — check `raiMediaFilteredCount` and return `filtered` status
-10. **Image reference** — check for `../scene.png` for image-to-video input
+10. **Provider dispatch** — resolve via ProviderConfigResolver port, select correct adapter
+11. **Thin routes** — route handlers only parse HTTP + call use-case + return response
+12. **Feature isolation** — each `.fastify.ts` lives in its feature folder, not a central `routes/` dir
+13. **DI** — inject adapters at server startup (composition root in `src/server/index.ts`)

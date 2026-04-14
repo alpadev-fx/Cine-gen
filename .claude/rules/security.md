@@ -2,17 +2,16 @@
 
 ## API Key Management
 
-### Client-Side Storage
-- API key stored in `localStorage` under key `cinegen_api_key`
-- Loaded on component mount via `useEffect`
-- Sent to API routes in request body as `apiKey` field
+### Database Storage
+- API keys stored in PostgreSQL per provider via `api_keys` table
+- Managed through `/api/api-keys` endpoint (CRUD)
+- UI Settings panel saves keys to DB, not localStorage
 - Input type `password` in the UI
-- User can override server key with their own
 
-### Server-Side Fallback
-- `.env.local` contains `GOOGLE_API_KEY` for server-side default
-- Parent directory `.env` contains `DASHSCOPE_API_KEY` for Wan provider
-- API route resolves: `const key = apiKey || process.env.GOOGLE_API_KEY`
+### Key Resolution Chain
+1. **Database** — Prisma query for the provider's most recent key
+2. **Environment variable** — `GOOGLE_API_KEY`, `DASHSCOPE_API_KEY`, `RUNWAY_API_KEY`, `LUMA_API_KEY`, `ZSKY_API_KEY`
+3. **Request body** — optional `apiKey` field as last fallback
 
 ### CRITICAL Rules
 1. **NEVER log API keys** — not in console.log, not in error messages
@@ -25,14 +24,16 @@
 
 ### Required (.env.local)
 ```
-GOOGLE_API_KEY=AIza...          # Google Veo API key
+DATABASE_URL=postgresql://...   # PostgreSQL connection string
 ```
 
-### Optional (parent .env for CLI script)
+### Optional (.env.local)
 ```
+GOOGLE_API_KEY=AIza...          # Google Veo API key
 DASHSCOPE_API_KEY=sk-...        # Alibaba Wan DashScope key
-DASHSCOPE_BASE_URL=https://dashscope-intl.aliyuncs.com
-WAN_MODEL=wan2.6-i2v-flash
+RUNWAY_API_KEY=key_...          # Runway API key
+LUMA_API_KEY=luma-...           # Luma AI API key
+ZSKY_API_KEY=...                # ZSky AI API key (free tier works without)
 GOOGLE_MODEL=veo-3.0-generate-001
 ```
 
@@ -121,4 +122,5 @@ return Response.json({ error: err.stack }, { status: 500 });
 - [ ] Scene names sanitized for file system operations
 - [ ] ffmpeg commands don't allow path traversal
 - [ ] Video output constrained to public/videos/
-- [ ] localStorage key name doesn't conflict with other apps
+- [ ] DATABASE_URL uses secure connection string in production
+- [ ] Database credentials not hardcoded in source code

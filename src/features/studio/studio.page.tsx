@@ -5,10 +5,10 @@ import {
   Merge, Video, Minus,
 } from "lucide-react";
 import { BADGE_CATEGORIES } from "@/domain/badge/badge.registry";
-import { PROVIDERS, MODELS } from "@/domain/provider/provider.model";
 import { Loader } from "@/shared/ui/loader";
 import { StatusDot } from "@/shared/ui/status-dot";
 import { Dropdown } from "@/shared/ui/dropdown";
+import { useToast, ToastContainer } from "@/shared/ui/toast";
 import { useScenes } from "./hooks/use-scenes";
 import { useProvider } from "./hooks/use-provider";
 import { useGeneration } from "./hooks/use-generation";
@@ -23,11 +23,14 @@ export default function StudioPage() {
   } = useScenes(1);
 
   const {
+    providers,
     provider, setProvider,
     model, setModel,
+    models,
     apiKey, setApiKey,
     showSettings, setShowSettings,
     saveKey,
+    hasKey,
   } = useProvider();
 
   const { isGenerating, handleGenerate } = useGeneration({
@@ -41,6 +44,15 @@ export default function StudioPage() {
     selectedVideo, previewSrc, previewLabel,
     selectScene, selectMerged, clearPreview,
   } = usePreview(scenes, mergedUrl);
+
+  const { toasts, show: showToast } = useToast();
+
+  async function handleSaveKey() {
+    const result = await saveKey();
+    if (result === "saved") showToast("API key saved successfully", "success");
+    else if (result === "empty") showToast("Enter an API key first", "warning");
+    else showToast("Failed to save API key", "error");
+  }
 
   return (
     <div className="flex h-full bg-bg-darker">
@@ -67,7 +79,7 @@ export default function StudioPage() {
           <div className="px-4 py-4 border-b border-border bg-bg-darker/50 flex flex-col gap-4 animate-in">
             <div>
               <label className="text-[10px] font-medium uppercase tracking-[0.1em] text-text-muted mb-2 block">Provider</label>
-              <Dropdown value={provider} onChange={setProvider} options={PROVIDERS} />
+              <Dropdown value={provider} onChange={setProvider} options={providers} />
             </div>
             <div>
               <label className="text-[10px] font-medium uppercase tracking-[0.1em] text-text-muted mb-2 block">API Key</label>
@@ -76,14 +88,22 @@ export default function StudioPage() {
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder={provider === "google" ? "AIza..." : "sk-..."}
+                  placeholder={
+                    provider === "google" ? "AIza..." :
+                    provider === "wan" ? "sk-..." :
+                    provider === "runway" ? "key_..." :
+                    provider === "luma" ? "luma-..." :
+                    "Optional for free tier"
+                  }
                   className="flex-1 bg-bg border border-border rounded-lg px-3 py-2 text-xs text-text placeholder:text-text-muted focus:border-border-strong transition-colors"
                 />
-                <button onClick={saveKey} className="px-3 py-2 rounded-lg text-xs font-medium bg-accent text-white hover:bg-accent-hover transition-colors shrink-0">
+                <button onClick={handleSaveKey} className="px-3 py-2 rounded-lg text-xs font-medium bg-accent text-white hover:bg-accent-hover transition-colors shrink-0">
                   Save
                 </button>
               </div>
-              <p className="text-[10px] text-text-muted mt-1.5 leading-relaxed">Stored locally. Falls back to server .env.</p>
+              <p className="text-[10px] text-text-muted mt-1.5 leading-relaxed">
+                {hasKey ? "✓ Key saved. Enter a new one to replace it." : "Saved to database. Falls back to server .env."}
+              </p>
             </div>
             <div>
               <label className="text-[10px] font-medium uppercase tracking-[0.1em] text-text-muted mb-2 block">Number of Scenes</label>
@@ -101,7 +121,7 @@ export default function StudioPage() {
             </div>
             <div>
               <label className="text-[10px] font-medium uppercase tracking-[0.1em] text-text-muted mb-2 block">Model</label>
-              <Dropdown value={model} onChange={setModel} options={MODELS[provider] ?? []} />
+              <Dropdown value={model} onChange={setModel} options={models} />
             </div>
           </div>
         )}
@@ -296,6 +316,7 @@ export default function StudioPage() {
           </div>
         </aside>
       )}
+      <ToastContainer toasts={toasts} />
     </div>
   );
 }

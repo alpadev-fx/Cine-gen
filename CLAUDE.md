@@ -11,35 +11,48 @@ Governing loop: **gather context → take action → verify → repeat.**
 **CineGen Studio** is an AI cinematic video generation studio built with
 Next.js 16 + React 19. Users compose multi-scene video projects using
 natural language prompts enhanced by a badge system (Aspect, Platform,
-Camera, Style, Mood), generate videos via Google Veo or Alibaba Wan APIs,
-preview results in a gallery, and merge scenes into a final cut using
-ffmpeg.
+Camera, Style, Mood), generate videos via five AI providers (Google Veo,
+Alibaba Wan, Runway, Luma AI, ZSky AI), preview results in a gallery,
+and merge scenes into a final cut using ffmpeg.
 
 ### Tech Stack
-- **Framework**: Next.js 16.2.3 (App Router)
+- **Frontend**: Next.js 16.2.3 (App Router, port 3100, frontend only)
+- **API**: Fastify 5 (port 3200, all API routes)
 - **UI**: React 19.2.4, Tailwind CSS 4, Lucide React icons
-- **AI Providers**: Google Veo (`@google/genai`), Alibaba Wan (DashScope REST)
+- **Database**: PostgreSQL 16, Prisma 7 (adapter-based client)
+- **AI Providers**: Google Veo (`@google/genai`), Alibaba Wan (DashScope REST), Runway, Luma AI, ZSky AI
 - **Video Processing**: ffmpeg (concat via CLI)
+- **Infrastructure**: Docker Compose (Postgres, API, Frontend, pgAdmin)
 - **Language**: TypeScript 5 (strict mode)
 - **Package Manager**: npm
 
 ### Project Structure
 ```
 app/
-├── src/app/
-│   ├── api/
-│   │   ├── generate/route.ts     # Video generation endpoint
-│   │   └── concat/route.ts       # ffmpeg video merge endpoint
-│   ├── page.tsx                  # Main UI (single-page app)
-│   ├── layout.tsx                # Root layout + metadata
-│   └── globals.css               # Tailwind theme + animations
-├── public/videos/                # Generated video output
-├── .claude/
-│   ├── rules/                    # Domain-specific rules
-│   └── settings.json             # Permissions + hooks
-├── next.config.ts
-├── tsconfig.json
-└── package.json
+├── src/
+│   ├── app/                      # Next.js frontend only (proxies /api → Fastify)
+│   │   ├── page.tsx              # Main UI
+│   │   ├── layout.tsx            # Root layout
+│   │   └── globals.css           # Tailwind theme
+│   ├── server/                   # Fastify API (port 3200)
+│   │   ├── index.ts              # Entry point, registers feature plugins
+│   │   └── plugins/prisma.ts     # Prisma client plugin
+│   ├── features/                 # Vertical slices — each is a LEGO piece
+│   │   ├── providers/            # Provider CRUD
+│   │   ├── api-keys/             # API key management
+│   │   ├── projects/             # Project CRUD
+│   │   ├── scenes/               # Scene CRUD
+│   │   ├── generation/           # Video generation (5 provider adapters)
+│   │   ├── merging/              # ffmpeg merge
+│   │   └── studio/               # Frontend UI (hooks + page)
+│   ├── domain/                   # Pure types, constants, logic
+│   ├── shared/                   # Utilities (rate-limiter, sleep) + UI components
+│   └── generated/prisma/         # Auto-generated Prisma client
+├── prisma/                       # Schema, seed, migrations
+├── scripts/                      # setup.sh, pgadmin config
+├── Dockerfile                    # Builds app image
+├── docker-compose.yml            # Postgres + API + Frontend + pgAdmin
+└── public/videos/                # Generated video output
 ```
 
 ### CLI Script (parent directory)
@@ -154,8 +167,11 @@ confirm. Never batch more than 3 edits without a verification read.
 
 ### One Source of Truth
 Never fix a display problem by duplicating state. Badge definitions live
-in `BADGE_CATEGORIES`. Scene state lives in the `scenes` useState array.
-Provider/model state lives in their own useState hooks. Don't duplicate.
+in `BADGE_CATEGORIES`. Providers and models are sourced from PostgreSQL
+via `/api/providers` (static constants in `provider.model.ts` are fallback
+only). API keys are stored in the database per provider via `/api/api-keys`,
+NOT localStorage. Scene state lives in the `scenes` useState array.
+Don't duplicate.
 
 ### Destructive Action Safety
 Never delete generated videos without confirming. Never push unless told to.

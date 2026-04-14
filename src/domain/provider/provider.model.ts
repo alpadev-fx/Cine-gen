@@ -12,7 +12,10 @@ export interface ModelOption {
 
 export const PROVIDERS: ProviderOption[] = [
   { value: "google", label: "Google Veo", desc: "Gemini API video generation" },
-  { value: "wan", label: "Alibaba Wan", desc: "DashScope video generation" },
+  { value: "wan",    label: "Alibaba Wan", desc: "DashScope text-to-video" },
+  { value: "runway", label: "Runway",      desc: "Gen-4 cinematic video" },
+  { value: "luma",   label: "Luma AI",     desc: "Dream Machine video generation" },
+  { value: "zsky",   label: "ZSky AI",     desc: "Free 1080p video with audio" },
 ];
 
 export const MODELS: Record<string, ModelOption[]> = {
@@ -24,8 +27,19 @@ export const MODELS: Record<string, ModelOption[]> = {
     { value: "veo-2.0-generate-001", label: "Veo 2", desc: "Stable & reliable" },
   ],
   wan: [
-    { value: "wan2.6-i2v-flash", label: "I2V Flash", desc: "Fast image-to-video" },
-    { value: "wan2.6-i2v", label: "I2V Standard", desc: "Higher quality output" },
+    { value: "wan2.1-t2v-turbo", label: "T2V Turbo", desc: "Fast text-to-video" },
+    { value: "wan2.1-t2v-plus",  label: "T2V Plus",  desc: "Higher quality text-to-video" },
+    { value: "wan2.6-t2v",       label: "T2V 2.6",   desc: "Latest text-to-video" },
+  ],
+  runway: [
+    { value: "gen4_turbo", label: "Gen-4 Turbo", desc: "Fast cinematic video" },
+  ],
+  luma: [
+    { value: "ray-2",       label: "Ray 2",       desc: "Full quality video" },
+    { value: "ray-flash-2", label: "Ray Flash 2", desc: "Fast video generation" },
+  ],
+  zsky: [
+    { value: "zsky-default", label: "ZSky 1080p", desc: "1080p video with audio" },
   ],
 };
 

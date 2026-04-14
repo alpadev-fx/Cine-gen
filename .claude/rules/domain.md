@@ -51,31 +51,47 @@ Badge prompts are PREPENDED to the user's scene prompt in `buildPrompt()`.
 
 ## AI Providers
 
-### Google Veo (Primary)
-- **SDK**: `@google/genai` (GoogleGenAI class)
+Providers and models are stored in **PostgreSQL** and loaded via
+`/api/providers`. The generation route resolves the correct adapter
+based on the `provider` field in the request.
+
+### Google Veo
+- **Adapter**: `google-veo.adapter.ts` (SDK: `@google/genai`)
 - **Models**: veo-3.0, veo-3.1, veo-3.1-fast, veo-3.1-lite, veo-2.0
 - **Flow**: `generateVideos()` → poll `getVideosOperation()` → download
-- **Rate Limiting**: 429 errors → exponential backoff (30s, 60s, 90s)
-- **Polling**: 15s intervals until `operation.done === true`
-- **Output**: Download via `ai.files.download()` or decode `videoBytes`
-- **Safety**: Check `raiMediaFilteredCount` for content policy blocks
-- **Config defaults**: aspectRatio "9:16", numberOfVideos 1, durationSeconds 8, personGeneration "allow_adult"
+- **Rate Limiting**: 429 → exponential backoff (30s, 60s, 90s)
+- **Config defaults**: aspectRatio "9:16", durationSeconds 8
 
-### Alibaba Wan (Secondary, via DashScope)
-- **API**: REST (DashScope international endpoint)
-- **Models**: wan2.6-i2v-flash (fast), wan2.6-i2v (quality)
-- **Flow**: POST create task → GET poll status → download MP4 URL
+### Alibaba Wan (DashScope)
+- **Adapter**: `wan-dashscope.adapter.ts` (REST)
+- **Models**: wan2.1-t2v-turbo, wan2.1-t2v-plus, wan2.6-t2v (text-to-video)
+- **Flow**: POST create task → GET poll status → download MP4
 - **Status values**: PENDING → RUNNING → SUCCEEDED | FAILED | UNKNOWN
-- **Supports**: Image-to-video (requires `scene.png` reference image)
-- **Config defaults**: resolution "1080P", duration 15, prompt_extend true
+- **Config defaults**: resolution "1080P", duration 5, prompt_extend true
 
-### Provider Selection Pattern
-```typescript
-// Provider determines available models
-provider === "google"
-  ? [veo-3.0, veo-3.1, veo-3.1-fast, veo-3.1-lite, veo-2.0]
-  : [wan2.6-i2v-flash, wan2.6-i2v]
-```
+### Runway
+- **Adapter**: `runway.adapter.ts` (REST)
+- **Models**: gen4_turbo
+- **Flow**: POST `/image_to_video` (text-only) → poll `/tasks/{id}` → download
+- **Config defaults**: ratio mapped from aspectRatio, duration 5
+
+### Luma AI (Dream Machine)
+- **Adapter**: `luma.adapter.ts` (REST)
+- **Models**: ray-2, ray-flash-2
+- **Flow**: POST `/generations` → poll → download from `assets.video`
+- **States**: dreaming → completed | failed
+- **Config defaults**: resolution "1080p", duration "5s"
+
+### ZSky AI
+- **Adapter**: `zsky.adapter.ts` (REST, synchronous)
+- **Models**: zsky-default
+- **Flow**: POST `/video/generate` → returns MP4 directly (no polling)
+- **Free tier**: works without API key
+
+### Provider Selection
+Providers are loaded from the database. The generation route uses a
+switch on `provider` value to instantiate the correct adapter.
+All adapters implement the `VideoGenerator` port interface.
 
 ## Video Processing
 
@@ -101,17 +117,15 @@ provider === "google"
    overwrites the previous video file.
 4. **Gallery ↔ Status**: Only scenes with `status === "done"` appear in gallery.
 5. **Merge ↔ Gallery**: Merge requires ≥2 completed scenes. Uses gallery order.
-6. **API Key ↔ Provider**: API key stored in localStorage, falls back to
-   server .env. Key is provider-agnostic in the UI but provider-specific
-   in the API route.
-7. **Image Reference**: Google Veo optionally uses `../scene.png` as image
-   input if the file exists. Wan requires it for i2v models.
+6. **API Key ↔ Provider**: API keys stored in PostgreSQL per provider.
+   Resolution order: DB (Prisma) → env var → request body fallback.
 
 ## Data Flow
 
 ```
 User prompt + Badges → buildPrompt() → POST /api/generate
-  → Google Veo SDK / Wan REST → Poll until done
+  → Resolve provider from DB → Select adapter (Veo/Wan/Runway/Luma/ZSky)
+  → Resolve API key (DB → env → request) → Generate + poll
   → Save MP4 to public/videos/ → Return URL
   → Update scene state → Gallery renders
   → Optional: POST /api/concat → ffmpeg merge → Final cut

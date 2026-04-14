@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Provider Configuration ───
+
+model Provider {
+  id          String   @id @default(cuid())
+  value       String   @unique // "google", "wan", "runway", etc.
+  label       String   // "Google Veo"
+  description String   @default("")
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  models  Model[]
+  apiKeys ApiKey[]
+  scenes  Scene[]
+
+  @@map("providers")
+}
+
+model Model {
+  id          String   @id @default(cuid())
+  value       String   // "veo-3.0-generate-001"
+  label       String   // "Veo 3"
+  description String   @default("")
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  providerId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, value])
+  @@map("models")
+}
+
+model ApiKey {
+  id         String   @id @default(cuid())
+  providerId String
+  key        String
+  label      String   @default("default")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("api_keys")
+}
+
+// ─── Video Workflow ───
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  scenes       Scene[]
+  mergedVideos MergedVideo[]
+
+  @@map("projects")
+}
+
+enum SceneStatus {
+  idle
+  generating
+  done
+  filtered
+  error
+}
+
+model Scene {
+  id           String      @id @default(cuid())
+  projectId    String
+  providerId   String?
+  name         String
+  prompt       String      @default("")
+  status       SceneStatus @default(idle)
+  videoUrl     String?
+  error        String?
+  activeBadges String[]
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  provider Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@map("scenes")
+}
+
+model MergedVideo {
+  id        String   @id @default(cuid())
+  projectId String
+  url       String
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("merged_videos")
+}

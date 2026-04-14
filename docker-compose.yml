@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5450:5432"
+    environment:
+      POSTGRES_USER: cinegen
+      POSTGRES_PASSWORD: cinegen
+      POSTGRES_DB: cinegen
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U cinegen
+      interval: 3s
+      retries: 10
+
+  api:
+    build: .
+    command: sh -c "npx prisma migrate deploy && npx tsx prisma/seed.ts && npx tsx src/server/index.ts"
+    ports:
+      - "3200:3200"
+    environment:
+      DATABASE_URL: postgresql://cinegen:cinegen@postgres:5432/cinegen
+      API_PORT: "3200"
+    env_file:
+      - .env.local
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build: .
+    command: sh -c "npm run build && npm run start:web"
+    ports:
+      - "3100:3100"
+    environment:
+      API_URL: http://api:3200
+    env_file:
+      - .env.local
+    depends_on:
+      - api
+
+  pgadmin:
+    image: dpage/pgadmin4
+    ports:
+      - "8085:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@cinegen.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    volumes:
+      - pgadmin:/var/lib/pgadmin
+      - ./scripts/pgadmin-servers.json:/pgadmin4/servers.json
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:
+  pgadmin:

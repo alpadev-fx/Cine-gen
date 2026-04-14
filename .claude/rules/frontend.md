@@ -1,11 +1,12 @@
 # Frontend Rules — CineGen Studio
 
 ## Stack
-- **Framework**: Next.js 16 App Router
+- **Framework**: Next.js 16 App Router (frontend only, proxies `/api` to Fastify)
 - **React**: 19.2.4 with hooks
 - **Styling**: Tailwind CSS 4 (`@theme inline` in globals.css)
 - **Icons**: Lucide React
 - **State**: React useState/useRef/useEffect (no external state lib)
+- **Data**: All data fetched from Fastify API via `/api/*` (proxied by Next.js rewrites)
 
 ## Architecture
 
@@ -50,18 +51,29 @@ src/components/
 ```
 
 ### State Management
-All state lives in the `Home` component via `useState`:
+State is distributed across custom hooks in `features/studio/hooks/`:
 ```typescript
+// useScenes
 scenes: Scene[]             // Core data — all scene objects
-isGenerating: boolean       // Global generation lock
-isMerging: boolean          // Merge in progress
-selectedVideo: string|null  // Gallery selection (scene id or "merged")
-mergedUrl: string|null      // Final cut video URL
-provider: string            // "google" | "wan"
+
+// useProvider (data from /api/providers)
+providers: ProviderOption[] // From database via API
+provider: string            // "google" | "wan" | "runway" | "luma" | "zsky"
 model: string               // Active model identifier
+models: ModelOption[]       // Models for current provider (from DB)
+apiKey: string              // Temp input for saving to DB
+hasKey: boolean             // Whether provider has a key in DB
 showSettings: boolean       // Settings drawer visibility
-apiKey: string              // User-provided API key
-sceneInput: string          // Scene count display value
+
+// useGeneration
+isGenerating: boolean       // Global generation lock
+
+// useMerging
+isMerging: boolean          // Merge in progress
+mergedUrl: string|null      // Final cut video URL
+
+// usePreview
+selectedVideo: string|null  // Gallery selection
 ```
 
 **Rule**: When extracting components, pass state via props. Don't introduce
@@ -143,7 +155,7 @@ function toggleBadge(sceneId, badge, category) {
 
 1. **"use client"** — page.tsx must be client component (uses hooks, DOM events)
 2. **No SSR data fetching** — all data comes from client-side fetch to API routes
-3. **localStorage** — API key persisted in `cinegen_api_key`, loaded on mount
+3. **API keys** — stored in PostgreSQL per provider, managed via `/api/api-keys`
 4. **Responsive** — currently desktop-only fixed layout. If adding mobile, use Tailwind breakpoints
 5. **Accessibility** — use semantic HTML, button elements (not div onClick), proper labels
 6. **Video elements** — always include `muted playsInline` for inline preview

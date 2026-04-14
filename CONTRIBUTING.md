@@ -9,19 +9,27 @@ Thanks for your interest in contributing! Here's how to get started.
 
 ## Development Setup
 
+### Docker (easiest)
 ```bash
 git clone https://github.com/alpadev/Cine-gen.git
 cd Cine-gen
-npm install
 cp .env.example .env.local
-# Add your API key to .env.local
+docker compose up
+```
+
+### Local
+```bash
+git clone https://github.com/alpadev/Cine-gen.git
+cd Cine-gen
+npm run setup
 npm run dev
 ```
 
-### Prerequisites
+### Prerequisites (local only)
 
 - Node.js 20+
 - ffmpeg (`brew install ffmpeg` on macOS)
+- PostgreSQL 16+
 
 ## Code Style
 
@@ -79,8 +87,10 @@ docs: update badge system documentation
 
 1. Create an adapter in `src/features/generation/adapters/`
 2. Implement the `VideoGenerator` interface from `ports/video-generator.port.ts`
-3. Wire it in `generation.route.ts` based on the `provider` field
-4. Add the provider and its models to `src/domain/provider/provider.model.ts`
+3. Wire it in `generation.route.ts` (add to `createGenerator` switch)
+4. Add the provider and models to `prisma/seed.ts`
+5. Run `npm run db:seed` to populate the database
+6. Optionally add static fallback in `src/domain/provider/provider.model.ts`
 
 ## Code of Conduct
 

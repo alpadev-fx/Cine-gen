@@ -20,21 +20,34 @@
 ## Project Structure
 
 ```
-src/app/
-├── api/
-│   ├── generate/route.ts     # POST: AI video generation (Google Veo / Wan)
-│   └── concat/route.ts       # POST: ffmpeg video merge
-├── page.tsx                  # Main SPA — scene editor, gallery, preview
-├── layout.tsx                # Root layout, Inter font, metadata
-└── globals.css               # Tailwind 4 theme, custom animations
+src/app/                          # Next.js frontend only
+├── page.tsx                      # Main SPA
+├── layout.tsx                    # Root layout
+└── globals.css                   # Tailwind 4 theme
+
+src/server/                       # Fastify API (port 3200)
+├── index.ts                      # Entry point, registers features
+└── plugins/prisma.ts             # DB connection
+
+src/features/                     # Each feature: ports/ + adapters/ + .fastify.ts
+├── providers/                    # Provider CRUD
+├── api-keys/                     # API key management
+├── projects/                     # Project CRUD
+├── scenes/                       # Scene CRUD
+├── generation/                   # Video generation (5 adapters)
+├── merging/                      # Video merge (ffmpeg)
+└── studio/                       # Frontend UI (hooks + page)
+
+prisma/                           # Schema, seed, migrations
 ```
 
 ### When Adding New Files
-- New components: `src/components/` (create if doesn't exist)
-- New hooks: `src/hooks/`
-- New types: `src/types/`
-- New utils: `src/lib/`
-- New API routes: `src/app/api/<endpoint>/route.ts`
+- New feature: `src/features/<name>/` with ports/, adapters/, `<name>.fastify.ts`
+- New components: `src/shared/ui/`
+- New utils: `src/shared/lib/`
+- New domain types: `src/domain/<name>/`
+- DB schema changes: `prisma/schema.prisma` → run `npm run db:migrate`
+- Register new feature route in `src/server/index.ts`
 
 ## Git
 - Conventional commits: `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`
